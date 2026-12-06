@@ -1,0 +1,4 @@
+# Pre-launch: pages send "noindex" (meta tag + X-Robots-Tag header), so search engines
+# must be allowed to crawl them to see it. Blocking crawling here would hide the noindex.
+User-agent: *
+Allow: /
