@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sample plan: Europe with a baby — Itinerist</title>
+<meta name="description" content="A full sample plan: 6 weeks in Europe from Perth with a baby, beaches and mountains.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.plan-hero { padding: 72px 0 32px; }
+.plan-hero h1 { font-size: clamp(2.2rem, 5.4vw, 3.6rem); max-width: 18ch; letter-spacing: -0.045em; }
+.plan-hero .sub { max-width: 60ch; margin-top: 14px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 28px; }
+.facts div { background: var(--surface); border-radius: var(--r-md); padding: 16px 18px; box-shadow: 0 0 0 1px var(--line) inset; display: flex; flex-direction: column; gap: 2px; }
+.facts b { font-size: 1.3rem; letter-spacing: -0.03em; font-weight: 600; }
+.facts span { color: var(--muted); font-size: .85rem; }
+.route { list-style: none; margin: 28px 0 0; padding: 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; background: var(--dark); border-radius: var(--r-lg); }
+.route li { flex: 1 1 120px; background: var(--dark-2); color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 0 0 1px var(--dark-line) inset; display: flex; flex-direction: column; gap: 2px; }
+.route li b { font-weight: 500; }
+.route li span { font-family: var(--mono); font-size: 11.5px; color: var(--dark-muted); }
+.route li.beach { box-shadow: 0 0 0 1px rgba(255,154,107,.55) inset; }
+.route li.mtn { box-shadow: 0 0 0 1px rgba(147,197,253,.5) inset; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: .85rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.block { padding: 56px 0 0; }
+.block h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin-bottom: 18px; }
+.stop { background: var(--surface); border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--line) inset; padding: 26px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 28px; }
+@media (max-width: 760px) { .stop { grid-template-columns: 1fr; gap: 16px; padding: 20px; } }
+.stop h3 { font-size: 1.4rem; }
+.stop .when { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); }
+.stop dl { margin: 12px 0 0; display: grid; gap: 10px; }
+.stop dt { font-size: .8rem; color: var(--muted); }
+.stop dd { margin: 0; }
+.stop ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.baby { margin-top: 14px; background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; font-size: .93rem; }
+.verify { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(11,13,18,.06); color: var(--ink-2); white-space: nowrap; vertical-align: 1px; }
+.steps-list { counter-reset: n; list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.steps-list li { background: var(--surface); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--line) inset; padding: 16px 18px 16px 56px; position: relative; }
+.steps-list li::before { counter-increment: n; content: counter(n); position: absolute; left: 18px; top: 15px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: .85rem; display: grid; place-items: center; }
+.moves { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.moves th, .moves td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.moves th { font-weight: 500; color: var(--muted); font-size: .8rem; }
+.scroll { overflow-x: auto; background: var(--surface); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--line) inset; padding: 6px 12px; }
+.note { color: var(--muted); font-size: .9rem; margin-top: 12px; }
+.assume { background: var(--surface); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--line) inset; padding: 18px 22px; }
+.assume ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="logo" href="./" aria-label="Itinerist home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="#0B0D12"/><path d="M6 18.5C9 9.5 15.5 7 20.5 8" fill="none" stroke="#FF6A3D" stroke-width="2.2" stroke-linecap="round"/><circle cx="6" cy="18.5" r="2.2" fill="#fff"/><circle cx="20.5" cy="8" r="2.2" fill="#FF6A3D"/></svg>
+      itinerist
+    </a>
+    <nav class="nav-links" aria-label="Main"><a class="btn btn-ink" href="./">Plan my trip</a></nav>
+  </div>
+</header>
+
+<main class="wrap" style="padding-bottom:88px">
+<section class="plan-hero">
+  <span class="label">Sample full plan · draft</span>
+  <h1>Six weeks of Europe with a baby: beaches first, then the mountains.</h1>
+  <p class="sub">Perth to Paris direct on Qantas, two adults and a 9-month-old. At least 3 nights everywhere, few travel days, sandy beaches and pram-friendly mountains.</p>
+  <div class="facts">
+    <div><b>41 nights</b><span>Thu 20 May – Wed 30 Jun 2027</span></div>
+    <div><b>7 stops</b><span>France, Corsica, Sardinia, Italy</span></div>
+    <div><b>6 travel days</b><span>Most under 4 hours door to door</span></div>
+    <div><b>20 beach nights</b><span>13 in lakes &amp; mountains, 8 in Paris</span></div>
+  </div>
+  <ol class="route" aria-label="Route">
+    <li><b>Paris</b><span>4 nights</span></li>
+    <li class="beach"><b>Antibes</b><span>7 nights</span></li>
+    <li class="beach"><b>Porto-Vecchio, Corsica</b><span>8 nights</span></li>
+    <li class="beach"><b>Santa Teresa, Sardinia</b><span>5 nights</span></li>
+    <li class="mtn"><b>Ortisei, Dolomites</b><span>7 nights</span></li>
+    <li class="mtn"><b>Lake Garda</b><span>6 nights</span></li>
+    <li><b>Paris</b><span>4 nights</span></li>
+  </ol>
+  <div class="legend"><span><i style="background:#FF9A6B"></i>Beach</span><span><i style="background:#93C5FD"></i>Lakes &amp; mountains</span></div>
+</section>
+
+<section class="block" aria-labelledby="why-title">
+  <h2 id="why-title">Why this route</h2>
+  <ul style="padding-left:18px;display:flex;flex-direction:column;gap:8px;max-width:72ch">
+    <li><b>Beaches when the sea is warmest for a baby.</b> The Riviera in late May, then Corsica and Sardinia in June, when shallow bays reach about 21–23°C.</li>
+    <li><b>Mountains once they're open.</b> Most Dolomites lifts and high meadows open in June, so they come after the beaches. <span class="verify">Check 2027 lift dates</span></li>
+    <li><b>Few, short moves.</b> Six travel days in six weeks. Each one is a short flight, a 50-minute ferry or a 2–3 hour drive, timed around naps.</li>
+    <li><b>Paris at both ends.</b> Four easy days to beat jet lag on arrival, and four to slow down before the long flight home.</li>
+  </ul>
+</section>
+
+<section class="block" aria-labelledby="stops-title">
+  <h2 id="stops-title">Stop by stop</h2>
+
+  <article class="stop">
+    <div>
+      <span class="when">Thu 20 – Mon 24 May · 4 nights</span>
+      <h3>Paris</h3>
+      <dl>
+        <dt>Stay</dt><dd>Two-bedroom apartment in the 7th, near the Champ de Mars, or the Marais. Flat, leafy and close to parks.</dd>
+        <dt>Getting there</dt><dd>Qantas direct from Perth (overnight, about 17 hours). <span class="verify">Check 2027 schedule</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Two gentle days for jet lag: Jardin du Luxembourg (playgrounds, pony rides), picnics on the Champ de Mars.</li>
+        <li>A Seine walk from the Eiffel Tower to Notre-Dame, and Île Saint-Louis ice cream.</li>
+        <li>Musée d'Orsay or Sainte-Chapelle with the baby in a carrier, early in the day.</li>
+        <li>Rue Cler or the Marché d'Aligre for picnic supplies.</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> the Métro has lots of stairs. Use buses (step-free) and taxis, and a carrier for museums.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Mon 24 – Mon 31 May · 7 nights</span>
+      <h3>Antibes, Côte d'Azur</h3>
+      <dl>
+        <dt>Stay</dt><dd>Apartment in Juan-les-Pins or Old Antibes, walking distance to a sandy beach. Most of Nice's beaches are pebbles.</dd>
+        <dt>Getting there</dt><dd>Fly Paris-Orly → Nice (about 1 h 25), then 25 minutes by taxi. Easier with a baby than the 6-hour train. <span class="verify">Check fares</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Sandy, shallow beaches at Juan-les-Pins and Plage de la Gravette.</li>
+        <li>Morning market at the Marché Provençal; the Picasso Museum on the ramparts.</li>
+        <li>Easy train day trips along the coast: Nice (Promenade des Anglais, Castle Hill lift), Villefranche-sur-Mer, Monaco.</li>
+        <li>The Cap d'Antibes coastal path (carrier, not pram).</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> late May is about 22°C with a cool sea, so it's a beach-and-shade week. Book an apartment with a cot and a balcony for nap times.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Mon 31 May – Tue 8 Jun · 8 nights</span>
+      <h3>Porto-Vecchio, Corsica</h3>
+      <dl>
+        <dt>Stay</dt><dd>Villa or apartment with a pool near Santa Giulia or Palombaggia, the shallowest, calmest turquoise bays on the island.</dd>
+        <dt>Getting there</dt><dd>Fly Nice → Figari (about 1 h), then 25 minutes by car. Pick up a hire car with an infant seat at the airport. <span class="verify">Check 2027 schedule</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Santa Giulia, Palombaggia and Rondinara: shallow, sandy and calm. Ideal for a baby's first swims.</li>
+        <li>Bonifacio: the old town on the cliffs, plus a short boat trip to the sea caves.</li>
+        <li><b>Your mountain fix:</b> a morning drive up to the Col de Bavella for the needles and an easy walk.</li>
+        <li>Long lunches, early nights, and a slow week by the pool.</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> early June is about 25°C. Beach early and late, and nap through the midday heat.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Tue 8 – Sun 13 Jun · 5 nights</span>
+      <h3>Santa Teresa Gallura, Sardinia</h3>
+      <dl>
+        <dt>Stay</dt><dd>Apartment in Santa Teresa town, walking distance to Rena Bianca beach, so you won't need the car every day.</dd>
+        <dt>Getting there</dt><dd>Drive to Bonifacio and return the Corsican car, then take the car-ferry as foot passengers to Santa Teresa (about 50 minutes). Pick up a Sardinian hire car. <span class="verify">Check ferry times &amp; car hire rules</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Rena Bianca: a sandy town beach with clear, shallow water.</li>
+        <li>A boat day around the La Maddalena islands. Choose a larger boat with shade.</li>
+        <li>Capo Testa's granite coves at sunset.</li>
+        <li>Porto Cervo and the Costa Smeralda for an afternoon.</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> hire cars usually can't cross between Corsica and Sardinia, so plan two separate rentals with infant seats.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Sun 13 – Sun 20 Jun · 7 nights</span>
+      <h3>Ortisei, Dolomites</h3>
+      <dl>
+        <dt>Stay</dt><dd>Family hotel or apartment in Ortisei (Val Gardena): a flat village centre, and lifts straight up to the meadows.</dd>
+        <dt>Getting there</dt><dd>Fly Olbia → Venice or Verona (about 1 h 20), then drive about 2 h 45. If there's no direct flight, go via Milan. <span class="verify">Check 2027 schedule</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Alpe di Siusi (Seiser Alm), Europe's largest high-alpine meadow, by gondola from Ortisei. Wide, gentle paths that work with an all-terrain pram.</li>
+        <li>Seceda for the famous ridgeline view; carrier only at the top.</li>
+        <li>A drive to Lago di Braies, early, before the crowds.</li>
+        <li>Mountain huts for long lunches: dumplings, strudel and views.</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> valley days are about 20°C, with cool nights. Pack layers and a warm sleeping bag for the baby.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Sun 20 – Sat 26 Jun · 6 nights</span>
+      <h3>Lake Garda</h3>
+      <dl>
+        <dt>Stay</dt><dd>Apartment with a pool in Malcesine or Riva del Garda, with lake lidos close by.</dd>
+        <dt>Getting there</dt><dd>Drive from Ortisei, about 2 hours.</dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>Lake swims from pebble lidos with shade and cafés: the beach feel, with mountains around you.</li>
+        <li>Monte Baldo cable car from Malcesine for big views above the lake.</li>
+        <li>Lake ferries to Limone and Sirmione's castle and old town.</li>
+        <li>An evening in Verona (about 1 hour away).</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> late June is about 28°C. Mornings on the lake, afternoon naps and the pool.</p>
+    </div>
+  </article>
+
+  <article class="stop">
+    <div>
+      <span class="when">Sat 26 – Wed 30 Jun · 4 nights</span>
+      <h3>Paris</h3>
+      <dl>
+        <dt>Stay</dt><dd>The same area as before, so it feels like coming home, or near Parc Monceau for a change.</dd>
+        <dt>Getting there</dt><dd>Drop the car at Verona airport (about 1 h 15) and fly to Paris (about 1 h 35). <span class="verify">Check fares</span></dd>
+      </dl>
+    </div>
+    <div>
+      <ul>
+        <li>The things you missed with jet lag on the way in.</li>
+        <li>A morning in the gardens at Versailles (pram-friendly paths), back by nap time.</li>
+        <li>A slow last day, packing, and an early night before the Qantas flight home on Wed 30 Jun.</li>
+      </ul>
+      <p class="baby"><b>With the baby:</b> keep the last day light. A taxi with a booked infant seat to the airport makes the long flight start calmly.</p>
+    </div>
+  </article>
+</section>
+
+<section class="block" aria-labelledby="moves-title">
+  <h2 id="moves-title">Travel days</h2>
+  <div class="scroll">
+    <table class="moves">
+      <thead><tr><th>Date</th><th>From → to</th><th>How</th><th>Door to door</th></tr></thead>
+      <tbody>
+        <tr><td>Mon 24 May</td><td>Paris → Antibes</td><td>Flight Orly–Nice, taxi</td><td>about 4 h</td></tr>
+        <tr><td>Mon 31 May</td><td>Antibes → Porto-Vecchio</td><td>Flight Nice–Figari, hire car</td><td>about 3.5 h</td></tr>
+        <tr><td>Tue 8 Jun</td><td>Porto-Vecchio → Santa Teresa</td><td>Car to Bonifacio, ferry, new hire car</td><td>about 3 h</td></tr>
+        <tr><td>Sun 13 Jun</td><td>Santa Teresa → Ortisei</td><td>Flight Olbia–Venice/Verona, hire car</td><td>about 6 h</td></tr>
+        <tr><td>Sun 20 Jun</td><td>Ortisei → Lake Garda</td><td>Drive</td><td>about 2 h</td></tr>
+        <tr><td>Sat 26 Jun</td><td>Lake Garda → Paris</td><td>Drive to Verona, flight to Paris</td><td>about 4.5 h</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">The longest day is the hop to the Dolomites. If that feels like too much, swap the order: Lake Garda first, then the Dolomites, and fly home to Paris from Venice.</p>
+</section>
+
+<section class="block" aria-labelledby="order-title">
+  <h2 id="order-title">Booking order</h2>
+  <ol class="steps-list">
+    <li><b>Add the baby to your Qantas booking</b> and request bassinet seats. Infants travel on a lap ticket; do this early. <span class="verify">Check infant fare</span></li>
+    <li><b>Passports and travel authorisation.</b> The baby needs their own passport. Australians may need an ETIAS travel authorisation for Europe by 2027. <span class="verify">Check before booking</span></li>
+    <li><b>Internal flights</b> (Orly–Nice, Nice–Figari, Olbia–Venice/Verona, Verona–Paris), as soon as the summer 2027 schedules open.</li>
+    <li><b>Stays</b> with free cancellation, confirming a cot in writing.</li>
+    <li><b>Bonifacio–Santa Teresa ferry</b> (June sells out).</li>
+    <li><b>Three hire cars with infant seats</b>: Corsica, Sardinia, northern Italy.</li>
+    <li><b>Boat days</b> (Bonifacio caves, La Maddalena), a few weeks out.</li>
+    <li><b>Travel insurance</b> covering all three of you from the day you book.</li>
+  </ol>
+</section>
+
+<section class="block" aria-labelledby="assume-title">
+  <h2 id="assume-title">What this draft assumes</h2>
+  <div class="assume">
+    <ul>
+      <li>Qantas flights booked both ways: Perth → Paris on Wed 19 May, Paris → Perth on Wed 30 Jun 2027.</li>
+      <li>Apartments or family hotels with a cot, rather than hotel rooms.</li>
+      <li>Short flights and hire cars are fine; long train days are avoided with a baby.</li>
+      <li>No budget or points given yet, so there are no prices here. The paid plan adds every price, the points strategy, exact flights and booking links.</li>
+      <li>Items marked <span class="verify">Check</span> must be confirmed live before booking.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="cta" style="margin-top:72px">
+  <h2>Want one like this for your trip?</h2>
+  <a class="btn btn-accent" href="./">Plan my trip <span aria-hidden="true">→</span></a>
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Itinerist · Perth, Western Australia</span>
+    <span><a href="privacy.html">Privacy</a> · Independent, not affiliated with any airline.</span>
+  </div>
+</footer>
+</body>
+</html>
