@@ -38,9 +38,28 @@
     { key: 'South America', north: false, re: /\bsouth america|peru|argentina|chile|brazil|patagonia\b/i, ideas: ['Peru & Machu Picchu', 'Patagonia', 'Buenos Aires', 'Rio', 'Galápagos'] },
     { key: 'Africa', north: false, re: /\bafrica|safari|kenya|tanzania|cape town|morocco\b/i, ideas: ['Cape Town', 'Kruger safari', 'Kenya', 'Tanzania', 'Morocco', 'Victoria Falls'] },
   ];
+  // Cities we recognise in the sentence, and the region they belong to.
+  const CITIES = { Paris: 'France', Nice: 'France', Lyon: 'France', Rome: 'Italy', Florence: 'Italy', Venice: 'Italy', Milan: 'Italy', Naples: 'Italy',
+    London: 'UK', Edinburgh: 'UK', Dublin: 'Europe', Barcelona: 'Europe', Madrid: 'Europe', Seville: 'Europe', Lisbon: 'Europe', Porto: 'Europe',
+    Athens: 'Greece', Santorini: 'Greece', Mykonos: 'Greece', Amsterdam: 'Europe', Berlin: 'Europe', Munich: 'Europe', Vienna: 'Europe', Prague: 'Europe',
+    Budapest: 'Europe', Zurich: 'Europe', Geneva: 'Europe', Copenhagen: 'Europe', Stockholm: 'Europe', Dubrovnik: 'Europe', Split: 'Europe',
+    Istanbul: 'Europe', Tokyo: 'Japan', Kyoto: 'Japan', Osaka: 'Japan', Singapore: 'Asia', Bangkok: 'Asia', Bali: 'Asia', 'Hong Kong': 'Asia',
+    Seoul: 'Asia', 'New York': 'USA', 'Los Angeles': 'USA', 'San Francisco': 'USA', Honolulu: 'USA', Vancouver: 'Canada', Dubai: 'Asia' };
+  const AIRLINES = ['Qantas', 'Emirates', 'Singapore Airlines', 'Qatar', 'Etihad', 'Cathay', 'Virgin', 'Air France', 'British Airways', 'Turkish', 'Air New Zealand', 'JAL', 'ANA'];
+  const INTEREST_WORDS = [
+    [/\bbeach(es)?\b|\bcoast(al)?\b|\bislands?\b|\bseaside\b/i, 'Beaches'], [/\bmountains?\b|\balps\b|\bhik(e|ing)\b|\blakes?\b/i, 'Hiking & nature'],
+    [/\bfood\b|\bwine\b|\brestaurants?\b/i, 'Food & wine'], [/\bhistory\b|\bhistoric\b|\bculture\b/i, 'History & culture'],
+    [/\bmuseums?\b|\bart\b|\bgaller(y|ies)\b/i, 'Art & museums'], [/\bski(ing)?\b|\bsnow\b/i, 'Skiing'], [/\bshopping\b|\bmarkets?\b/i, 'Markets & shopping'],
+    [/\bspa\b|\bwellness\b|\brelax(ing)?\b/i, 'Wellness & spas'], [/\bnightlife\b|\bparty\b|\bclubs?\b/i, 'Nightlife'],
+  ];
+  // Beach + mountain ideas by region, used when the sentence mentions them.
+  const SCENERY_IDEAS = {
+    beach: ['French Riviera', 'Amalfi Coast', 'Sardinia', 'Greek islands', 'Mallorca', 'Croatian coast', 'Algarve', 'Corsica'],
+    mountain: ['Swiss Alps', 'Dolomites', 'Chamonix', 'Lake Como', 'Austrian Tyrol', 'Pyrenees'],
+  };
   const BROAD_IDEAS = ['Europe', 'Japan', 'USA', 'UK', 'Southeast Asia', 'New Zealand', 'Canada', 'South America', 'Africa', 'Middle East'];
   const PROGRAM_HINTS = [
-    [/qantas/i, 'Qantas Frequent Flyer'], [/velocity/i, 'Velocity'], [/krisflyer|singapore air/i, 'KrisFlyer'],
+    [/qantas (points|frequent flyer|ff)|\bqff\b/i, 'Qantas Frequent Flyer'], [/velocity/i, 'Velocity'], [/krisflyer|singapore air/i, 'KrisFlyer'],
     [/amex|american express/i, 'Amex Membership Rewards'], [/asia miles|cathay/i, 'Asia Miles'], [/emirates|skywards/i, 'Emirates Skywards'],
     [/qatar|avios/i, 'Qatar Privilege Club (Avios)'], [/etihad/i, 'Etihad Guest'],
   ];
@@ -89,6 +108,61 @@
     m = t.match(/\b(\d{2,4})\s*k\b|\b(\d{2,3}),?000\s*(points|pts|miles)\b/i);
     if (m) p.points = (m[1] || m[2]) + 'k';
     p.programHints = PROGRAM_HINTS.filter(([re]) => re.test(t)).map(([, name]) => name);
+
+    // Exact date, e.g. "19th May", "May 19", "19/5".
+    const MON = MONTHS.join('|');
+    m = t.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(' + MON + '|' + MONTHS.map((x) => x.slice(0, 3)).join('|') + ')\\b', 'i'))
+      || t.match(new RegExp('\\b(' + MON + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i'));
+    if (m) {
+      const dayFirst = /^\d/.test(m[1]);
+      const day = +(dayFirst ? m[1] : m[2]);
+      const monTxt = (dayFirst ? m[2] : m[1]).toLowerCase();
+      const mi = MONTHS.findIndex((x) => x.startsWith(monTxt.slice(0, 3)));
+      if (day >= 1 && day <= 31 && mi >= 0) {
+        let y = p.year ? +p.year : now.getFullYear();
+        if (!p.year && new Date(y, mi, day) < now) y += 1;
+        p.year = String(y); p.month = cap(MONTHS[mi]);
+        p.exactDate = `${day} ${cap(MONTHS[mi])} ${y}`;
+      }
+    }
+    // A date tied to a flight ("flying ... on 19th May") is treated as fixed.
+    if (p.exactDate && /\b(fly|flying|flight|depart(ing|s)?|leav(e|ing)|booked)\b/i.test(t)) p.dateFixed = true;
+
+    // Cities named in the sentence (not the origin).
+    p.cities = Object.keys(CITIES).filter((c) => c !== p.origin && new RegExp('\\b' + c + '\\b', 'i').test(t));
+    if (!p.region && p.cities.length) { const r = REGIONS.find((x) => x.key === CITIES[p.cities[0]]); if (r) { p.region = r; p.regions = [r]; } }
+
+    // A specific airline / flight ("Qantas direct to Paris").
+    // Common misspellings count too (people type fast): "Qanas", "Quantas", "Emerates".
+    const ALIASES = { Qantas: 'qantas|quantas|qanas|qantus|qantis', Emirates: 'emirates|emerates|emirate', 'Singapore Airlines': 'singapore airlines?|singapore air|sia' };
+    const airline = AIRLINES.find((a) => new RegExp('\\b(' + (ALIASES[a] || a) + ')\\b', 'i').test(t));
+    const after = airline ? (t.split(new RegExp('\\b(?:' + (ALIASES[airline] || airline) + ')\\b', 'i')).slice(-1)[0] || '').slice(0, 20) : '';
+    if (airline && !/points|frequent flyer/i.test(after)) {
+      p.airline = airline;
+      p.flightNote = airline + (/\bdirect\b|\bnon-?stop\b/i.test(t) ? ' direct' : '') + (p.origin ? ' from ' + p.origin : '') + (p.cities[0] ? ' to ' + p.cities[0] : '') + (p.exactDate ? ', ' + p.exactDate : '');
+    }
+
+    // Who's going: partner + babies/children with ages.
+    if (p.adults == null && /\b(wife|husband|partner|girlfriend|boyfriend|fianc[eé]e?)\b/i.test(t)) p.adults = 2;
+    const kidAges = [];
+    for (const k of t.matchAll(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[\s-]*(month|mth|mo|year|yr)s?[\s-]*old\b/gi)) {
+      const n = NUM[k[1].toLowerCase()] || +k[1];
+      kidAges.push(n + (/^m/i.test(k[2]) ? (n === 1 ? ' month' : ' months') : (n === 1 ? ' year' : ' years')));
+      if (/^m/i.test(k[2]) || n < 2) p.infant = true;
+    }
+    if (/\b(baby|infant|newborn)\b/i.test(t)) { p.infant = true; if (!kidAges.length) kidAges.push('baby'); }
+    if (/\btoddler\b/i.test(t) && !kidAges.length) kidAges.push('toddler');
+    if (kidAges.length) { p.childAges = kidAges.join(', '); if (!p.children) p.children = kidAges.length; p.family = true; }
+    if (p.adults == null && p.children && /\b(we|us|our)\b|\bwith (my )?(wife|husband|partner)\b/i.test(t)) p.adults = 2;
+
+    // Pace: "min 3 nights in each place".
+    m = t.match(/\b(?:min(?:imum)?|at least)\s*(\d+)\s*nights?\b/i) || t.match(/\b(\d+)\s*nights?\s*(?:min(?:imum)?|at least)\b/i);
+    if (m) p.minNights = +m[1];
+
+    // Interests and leanings.
+    p.interests = INTEREST_WORDS.filter(([re]) => re.test(t)).map(([, name]) => name);
+    if (/skew(ed)?\s+(towards?|to)\s+(the\s+)?beach|more beach|mostly beach/i.test(t)) p.lean = 'beaches';
+    else if (/skew(ed)?\s+(towards?|to)\s+(the\s+)?mountain|more mountain|mostly mountain/i.test(t)) p.lean = 'mountains';
     return p;
   }
 
@@ -130,11 +204,22 @@
     },
     {
       id: 'destinations',
-      ask: (s) => s.p.region
-        ? { text: `Any ${s.p.region.key} places already on your list? Pick any, or add your own.`, hint: 'Leave it open and we\'ll find the route that fits your dates, weather and budget best.' }
-        : { text: 'Where are you dreaming of? Pick any, or type your own.' },
-      type: 'multi', field: 'destinations', other: 'Other places',
-      options: (s) => (s.p.region ? s.p.region.ideas : BROAD_IDEAS).concat(['Surprise me — fit the best route']),
+      ask: (s) => s.p.cities.length
+        ? { text: `Besides ${list(s.p.cities)}, any places already on your list?`, hint: s.p.interests.includes('Beaches') && s.p.interests.includes('Hiking & nature') ? `Here are some beach and mountain spots${s.p.lean ? ', leaning ' + s.p.lean : ''}. Leave it open and we\'ll pick the best mix.` : 'Leave it open and we\'ll find the route that fits best.' }
+        : s.p.region
+          ? { text: `Any ${s.p.region.key} places already on your list? Pick any, or add your own.`, hint: 'Leave it open and we\'ll find the route that fits your dates, weather and budget best.' }
+          : { text: 'Where are you dreaming of? Pick any, or type your own.' },
+      type: 'multi', field: 'destinations', other: 'Other places', keep: (s) => s.p.cities,
+      options: (s) => {
+        const europe = s.p.region && /Europe|Italy|France|Greece|UK/.test(s.p.region.key);
+        let ideas = s.p.region ? s.p.region.ideas : BROAD_IDEAS;
+        if (europe && (s.p.interests.includes('Beaches') || s.p.interests.includes('Hiking & nature'))) {
+          const b = s.p.interests.includes('Beaches') ? SCENERY_IDEAS.beach : [];
+          const mo = s.p.interests.includes('Hiking & nature') ? SCENERY_IDEAS.mountain : [];
+          ideas = s.p.lean === 'mountains' ? mo.concat(b.slice(0, 4)) : b.concat(mo.slice(0, s.p.lean === 'beaches' ? 4 : 6));
+        }
+        return ideas.filter((x) => !s.p.cities.includes(x)).concat(['Surprise me — fit the best route']);
+      },
     },
     {
       id: 'beenbefore', when: (s) => namedPlaces(s).length > 0,
@@ -143,7 +228,12 @@
       options: (s) => (namedPlaces(s).length > 1 ? namedPlaces(s).concat(['None of them']) : ['Yes', 'No']),
     },
     {
-      id: 'when',
+      id: 'flightbooked', when: (s) => !!s.p.flightNote,
+      ask: (s) => ({ text: `Is your ${s.p.flightNote.split(',')[0]} already booked?`, hint: 'If it is, we\'ll plan everything else around it.' }),
+      type: 'single', field: 'flights_booked', options: () => ['Yes, both ways', 'Outbound only', 'Not yet'],
+    },
+    {
+      id: 'when', when: (s) => !(s.p.exactDate && s.p.dateFixed),
       ask: (s) => ({ text: s.p.month || s.answers.season_check ? 'When would you like to leave, and how flexible are you?' : 'When are you thinking of going, and how flexible are you?', hint: 'A little flexibility lets us pick the best weather, prices and seats.' }),
       type: 'when', field: 'when',
     },
@@ -160,13 +250,13 @@
 
     // ---- Who's going ----
     {
-      id: 'travellers',
+      id: 'travellers', when: (s) => !s.answers.adults,
       ask: (s) => ({ text: s.p.adults || s.p.party ? 'Just confirming who\'s travelling:' : 'Who\'s coming?', hint: 'Ages shape everything — the pace, the stays, the activities and even the flights.' }),
       type: 'travellers', field: 'adults',
       react: (s) => (+s.answers.children > 0 ? 'Lovely — we\'ll plan around the kids: realistic travel days, family-friendly stays and things they\'ll actually enjoy.' : (/70\+/.test(s.answers.adult_ages || '') ? 'Noted — we\'ll keep walking, stairs and long transfers in mind.' : null)),
     },
     {
-      id: 'occasion', optional: true,
+      id: 'occasion', optional: true, when: (s) => !s.answers.occasion,
       ask: () => ({ text: 'Is this trip for anything special?', hint: 'We\'ll add a few touches to match.' }),
       type: 'single', field: 'occasion', options: () => ['Honeymoon / anniversary', 'Big birthday', 'Family holiday', 'Bucket-list trip', 'Just because'],
     },
@@ -179,24 +269,25 @@
     },
 
     {
-      id: 'access', ask: () => ({ text: 'Anything we should plan around?', hint: 'It shapes the stays, transfers and activities we choose.' }),
+      id: 'access', ask: (s) => ({ text: 'Anything we should plan around?', hint: s.p.infant ? 'With a baby, things like a cot, pram access and nap-friendly travel times make a big difference.' : 'It shapes the stays, transfers and activities we choose.' }),
       type: 'multi', field: 'access_needs', other: 'Details (e.g. vegetarian, coeliac, wheelchair)',
-      options: () => ['Step-free access', 'Limited walking', 'Dietary needs', 'None'],
+      options: (s) => (s.p.infant ? ['Cot & baby gear', 'Pram-friendly', 'Baby-friendly flight times', 'Kitchen for bottles & food'] : []).concat(['Step-free access', 'Limited walking', 'Dietary needs', 'None']),
     },
 
     // ---- How you like to travel ----
     {
-      id: 'interests', ask: () => ({ text: 'What do you love doing when you travel? Pick any.' }),
-      type: 'multi', field: 'interests', other: 'Anything else?',
-      options: () => ['Food & wine', 'History & culture', 'Beaches', 'Hiking & nature', 'Art & museums', 'Markets & shopping', 'Nightlife', 'Festivals & events', 'Skiing', 'Kids\' activities', 'Wellness & spas', 'Slow travel'],
+      id: 'interests', ask: (s) => ({ text: s.p.interests.length ? 'I\'ve ticked what you mentioned. Anything else you love doing?' : 'What do you love doing when you travel? Pick any.' }),
+      type: 'multi', field: 'interests', other: 'Anything else?', keep: (s) => s.p.interests, preselect: true,
+      options: (s) => ['Food & wine', 'History & culture', 'Beaches', 'Hiking & nature', 'Art & museums', 'Markets & shopping', 'Nightlife', 'Festivals & events', 'Skiing', 'Kids\' activities', 'Wellness & spas', 'Slow travel']
+        .filter((x) => !(s.p.infant && /Nightlife|Kids/.test(x))),
     },
     {
-      id: 'pace', ask: () => ({ text: 'What pace suits you?', hint: 'This decides how many places make sense in your time.' }),
+      id: 'pace', when: (s) => !s.answers.pace, ask: () => ({ text: 'What pace suits you?', hint: 'This decides how many places make sense in your time.' }),
       type: 'single', field: 'pace',
       options: () => ['Relaxed — 4+ nights per stop', 'Balanced — 2–3 nights', 'Packed — see as much as possible'],
     },
     {
-      id: 'ease', ask: () => ({ text: 'How do you feel about travel days?' }),
+      id: 'ease', ask: (s) => ({ text: 'How do you feel about travel days?', hint: s.p.infant ? 'With a baby, fewer, shorter moves usually win.' : null }),
       type: 'single', field: 'ease',
       options: () => ['Keep it easy — few hotel changes, short hops', 'Balanced', 'Adventurous — early starts and long days are fine'],
     },
@@ -225,7 +316,7 @@
     {
       id: 'hotelstyle', optional: true, ask: () => ({ text: 'Anything that matters in a place to stay?' }),
       type: 'multi', field: 'hotel_style',
-      options: () => ['Separate bedrooms', 'Kitchen / laundry', 'Pool', 'Family rooms', 'Lift / step-free access', 'Quiet at night', 'Character & charm', 'Big brands (earn or use hotel points)'],
+      options: (s) => (s.p.infant ? ['Cot available', 'Separate bedroom (baby sleeps early)'] : ['Separate bedrooms']).concat(['Kitchen / laundry', 'Pool', 'Family rooms', 'Lift / step-free access', 'Quiet at night', 'Character & charm', 'Big brands (earn or use hotel points)']),
     },
     {
       id: 'location', ask: () => ({ text: 'Where in town do you like to be?' }),
@@ -250,7 +341,7 @@
     },
     {
       id: 'programs',
-      ask: () => ({ text: 'Any points to use? Pick every program you (or your travel partner) have.', hint: 'Optional — plenty of great trips are cash. Card points like Amex can move into several airlines.' }),
+      ask: (s) => ({ text: /^Yes/.test(s.answers.flights_booked || '') ? 'Any points to use for stays, or flights within ' + (s.p.region ? s.p.region.key : 'the trip') + '? Pick every program you have.' : 'Any points to use? Pick every program you (or your travel partner) have.', hint: 'Optional — plenty of great trips are cash. Card points like Amex can move into several airlines.' }),
       type: 'programs', field: 'points_programs',
       react: (s, v) => {
         if (/none/i.test(v)) return 'All good — we\'ll find the smartest cash prices.';
@@ -269,8 +360,8 @@
       type: 'single', field: 'status', options: () => ['None', 'Qantas Silver', 'Qantas Gold', 'Qantas Platinum / P1', 'Velocity Gold', 'Velocity Platinum'], other: 'Other status',
     },
     {
-      id: 'cabin',
-      ask: (s) => ({ text: s.p.cabin ? `You mentioned ${s.p.cabin.toLowerCase()}. For the long flights, how firm is that?` : 'For the long flights, which cabin?' }),
+      id: 'cabin', when: (s) => !/^Yes/.test(s.answers.flights_booked || ''),
+      ask: (s) => ({ text: s.answers.flights_booked === 'Outbound only' ? 'For the flight home, which cabin?' : s.p.cabin ? `You mentioned ${s.p.cabin.toLowerCase()}. For the long flights, how firm is that?` : 'For the long flights, which cabin?' }),
       type: 'single', field: 'cabin_longhaul',
       options: (s) => s.p.cabin === 'Business' || s.p.cabin === 'First'
         ? [`${s.p.cabin} both ways — must have`, `${s.p.cabin} if possible, premium economy as backup`, `${s.p.cabin} one way is fine`]
@@ -317,7 +408,15 @@
 
   function fresh(sentence) {
     const p = parse(sentence);
-    return { p, answers: { sentence: p.sentence }, programs: p.programHints.slice(), balances: {}, history: [], idx: -1 };
+    const a = { sentence: p.sentence };
+    if (p.length) a.trip_length = p.length;
+    if (p.origin) a.origin = p.origin;
+    if (p.exactDate) { a.when = p.exactDate; a.date_flexibility = p.dateFixed ? 'Fixed (flight date)' : ''; }
+    if (p.adults && (!p.children ? !p.family : !!p.childAges)) { a.adults = String(p.adults); a.children = String(p.children || 0); if (p.childAges) a.child_ages = p.childAges; }
+    if (p.minNights) a.pace = `At least ${p.minNights} nights per stop`;
+    if (p.infant || (p.family && p.children)) a.occasion = 'Family holiday';
+    if (p.flightNote) a.known_flights = p.flightNote;
+    return { p, answers: a, programs: p.programHints.slice(), balances: {}, history: [], idx: -1 };
   }
 
   const visible = (i) => !STEPS[i].when || STEPS[i].when(S);
@@ -358,14 +457,19 @@
     const t = typing(); await wait(700); t.remove();
     const p = S.p, tags = [];
     if (p.length) tags.push(p.length);
-    if (p.regions) tags.push(...p.regions.map((r) => r.key));
+    if (p.regions) tags.push(...p.regions.map((r) => r.key).filter((k, i, arr) => arr.indexOf(k) === i));
     if (p.origin) tags.push('from ' + p.origin);
-    if (p.month) tags.push(p.month + (p.year ? ' ' + p.year : ''));
+    if (p.cities && p.cities.length) tags.push(...p.cities);
+    if (p.exactDate) tags.push((p.dateFixed ? 'leaving ' : '') + p.exactDate);
+    else if (p.month) tags.push(p.month + (p.year ? ' ' + p.year : ''));
     else if (p.season) tags.push(p.season + (p.year ? ' ' + p.year : ''));
     else if (p.year) tags.push(p.year);
     if (p.cabin) tags.push(p.cabin);
     if (p.adults) tags.push(p.adults + (p.adults > 1 ? ' adults' : ' adult'));
-    if (p.children) tags.push(p.children + (p.children > 1 ? ' kids' : ' kid'));
+    if (p.children) tags.push(p.infant && p.children === 1 ? 'baby' + (p.childAges && p.childAges !== 'baby' ? ' (' + p.childAges + ')' : '') : p.children + (p.children > 1 ? ' kids' : ' kid') + (p.childAges ? ' (' + p.childAges + ')' : ''));
+    if (p.airline) tags.push(p.flightNote.split(' from ')[0].split(' to ')[0].split(',')[0]);
+    if (p.minNights) tags.push(`min ${p.minNights} nights per stop`);
+    if (p.interests && p.interests.length) tags.push(...p.interests.map((x) => (x === 'Hiking & nature' ? 'mountains' : x.toLowerCase()) + (p.lean && x.toLowerCase().startsWith(p.lean.slice(0, 5)) ? ' (lean)' : '')));
     if (p.points) tags.push(p.points + ' points');
     p.programHints.forEach((x) => tags.push(x));
     const text = tags.length ? 'Love it. Here\'s what I picked up:' : 'Love it. Let\'s shape this together.';
@@ -439,17 +543,19 @@
     }
 
     if (step.type === 'multi') {
-      const picked = new Set();
+      const kept = step.keep ? step.keep(S) : [];
+      const picked = new Set(step.preselect ? kept : []);
+      if (step.preselect) kept.forEach((k) => { if (!opts.includes(k)) opts.unshift(k); });
       const wrap = el('div', { class: 'choices', role: 'group', 'aria-label': 'Choose any' },
         opts.map((o) => el('button', {
-          class: 'chip', type: 'button', 'aria-pressed': 'false',
+          class: 'chip', type: 'button', 'aria-pressed': String(picked.has(o)),
           onclick: (e) => { const b = e.currentTarget; const on = !picked.has(o); on ? picked.add(o) : picked.delete(o); b.setAttribute('aria-pressed', String(on)); },
         }, o)));
       box.append(wrap);
       let id = null;
       if (step.other) { id = 'o-' + step.id; box.append(otherField(step.other, id)); }
       const a = actions(() => {
-        const all = [...picked];
+        const all = (step.preselect ? [] : kept).concat([...picked]);
         const extra = id ? $('#' + id).value.trim() : '';
         if (extra) all.push(extra);
         if (!all.length && !step.optional) { all.push('Open — suggest the best'); }
@@ -615,7 +721,7 @@
 
   // ---------- Brief + submit ----------
   const LABELS = [
-    ['sentence', 'Request'], ['origin', 'From'], ['destinations', 'Places'], ['been_before', 'Been before'], ['season_check', 'Season'], ['when', 'When'],
+    ['sentence', 'Request'], ['origin', 'From'], ['known_flights', 'Flights mentioned'], ['flights_booked', 'Flights booked'], ['destinations', 'Places'], ['been_before', 'Been before'], ['season_check', 'Season'], ['when', 'When'],
     ['date_flexibility', 'Flexibility'], ['trip_length', 'Length'], ['travellers', 'Travellers'], ['occasion', 'Occasion'],
     ['experience', 'Experience'], ['access_needs', 'Plan around'], ['interests', 'Interests'], ['pace', 'Pace'], ['ease', 'Travel days'], ['weather', 'Weather'],
     ['getting_around', 'Getting around'], ['stay_types', 'Stays'], ['hotel_standard', 'Standard'], ['hotel_style', 'Must-haves in stays'],
@@ -639,7 +745,7 @@
     const body = new URLSearchParams({ 'form-name': 'trip-enquiry', subject: 'New trip enquiry: ' + (a.sentence || '').slice(0, 80) });
     const fields = ['sentence', 'origin', 'destinations', 'season_check', 'when', 'date_flexibility', 'trip_length', 'adults', 'children', 'child_ages',
       'adult_ages', 'occasion', 'experience', 'ease', 'weather', 'getting_around', 'stay_types',
-      'been_before', 'access_needs', 'budget_firmness', 'daily_spend', 'priorities',
+      'known_flights', 'flights_booked', 'been_before', 'access_needs', 'budget_firmness', 'daily_spend', 'priorities',
       'points_programs', 'points_balances', 'status', 'cabin_longhaul', 'cash_budget', 'points_reserve', 'hotel_standard', 'hotel_style',
       'hotel_location', 'pace', 'interests', 'must_dos', 'avoid', 'tradeoffs', 'open_to_ideas', 'name', 'email', 'phone', 'heard', 'waitlist'];
     fields.forEach((f) => body.append(f, a[f] || ''));
