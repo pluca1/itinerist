@@ -737,38 +737,132 @@
     return LABELS.map(([k, label]) => [label, a[k]]).filter(([, v]) => v);
   }
 
+  // ---------- Sending: enquiry + instant preview ----------
+  const FORM_ENDPOINT = '';
+  const FORM_ACCESS_KEY = '';
+  const PREVIEW_ENDPOINT = '';
+  const FIELDS = ['sentence', 'origin', 'destinations', 'season_check', 'when', 'date_flexibility', 'trip_length', 'adults', 'children', 'child_ages',
+    'adult_ages', 'occasion', 'experience', 'ease', 'weather', 'getting_around', 'stay_types',
+    'known_flights', 'flights_booked', 'been_before', 'access_needs', 'budget_firmness', 'daily_spend', 'priorities',
+    'points_programs', 'points_balances', 'status', 'cabin_longhaul', 'cash_budget', 'points_reserve', 'hotel_standard', 'hotel_style',
+    'hotel_location', 'pace', 'interests', 'must_dos', 'avoid', 'tradeoffs', 'open_to_ideas', 'name', 'email', 'phone', 'heard', 'waitlist'];
+  const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-AU');
+
+  async function postForm(pairs) {
+    const body = new URLSearchParams({ 'form-name': 'trip-enquiry' });
+    for (const [k, v] of Object.entries(pairs)) body.append(k, v == null ? '' : String(v));
+    if (FORM_ACCESS_KEY) body.append('access_key', FORM_ACCESS_KEY);
+    const res = await fetch(FORM_ENDPOINT || '/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: body.toString(),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function getPreview(brief) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const res = await fetch(PREVIEW_ENDPOINT, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brief }), signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !data.preview || !Array.isArray(data.preview.stops)) throw new Error('bad preview');
+      return data.preview;
+    } finally { clearTimeout(timer); }
+  }
+
+  const LOCK = () => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '15'); svg.setAttribute('height', '15'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-label', 'Locked');
+    svg.innerHTML = '<rect x="3" y="7" width="10" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+    return svg;
+  };
+
+  function renderPreview(pv, a) {
+    const nights = pv.stops.reduce((t, x) => t + (Number(x.nights) || 0), 0);
+    const metric = (b, label) => el('div', { class: 'pc-metric' }, el('b', { text: b }), el('span', { text: label }));
+    const card = el('div', { class: 'pcard' },
+      el('div', { class: 'pc-top' }, el('span', { class: 'pc-label', text: 'Your trip preview' }), el('span', { class: 'pill-live', text: 'Planned' })),
+      el('h3', { text: pv.headline }),
+      el('div', { class: 'pc-metrics' },
+        metric(nights + ' nights', 'in total'), metric(String(pv.stops.length), pv.stops.length === 1 ? 'stop' : 'stops'),
+        metric(String(pv.travel_days), 'travel days'), metric(pv.fit_score + '%', 'trip fit')),
+      el('ol', { class: 'pc-stops', 'aria-label': 'Your stops, names locked' }, pv.stops.map((x) => el('li', { class: 'k-' + x.kind },
+        el('span', { class: 'pc-n', text: x.nights + (x.nights === 1 ? ' night' : ' nights') }),
+        el('span', { class: 'pc-t' }, el('span', { text: x.label }), el('small', { text: x.area })),
+        LOCK()))),
+      el('div', { class: 'pc-cost' }, el('b', { text: money(pv.cost_low_aud) + '–' + money(pv.cost_high_aud).slice(1) }), el('span', { text: 'estimated total for all of you' })),
+      pv.saving_note ? el('p', { class: 'pc-note', text: pv.saving_note }) : null,
+      el('dl', { class: 'pc-info' },
+        el('dt', { text: 'Weather' }), el('dd', { text: pv.weather }),
+        el('dt', { text: 'Stays' }), el('dd', { text: pv.stays }),
+        el('dt', { text: 'Why it fits' }), el('dd', { text: (pv.fit_reasons || []).join(' · ') })),
+    );
+    const fee = money(pv.fee_aud);
+    const unlockBtn = el('button', { class: 'btn btn-accent', type: 'button' }, 'Unlock full plan · ' + fee);
+    unlockBtn.addEventListener('click', async () => {
+      unlockBtn.disabled = true; unlockBtn.textContent = 'Requested';
+      bot(`Great. We'll email ${a.email} within 1 business day to unlock your full plan: every place, date, stay and booking, in order.`);
+      try { await postForm({ subject: 'Unlock request: ' + (a.sentence || '').slice(0, 60), email: a.email, name: a.name || '', unlock_requested: 'Yes', quoted_fee: pv.fee_aud, trip_value: pv.trip_value_aud, preview_summary: pv.headline }); } catch (e) { /* the enquiry itself was already saved */ }
+    });
+    card.append(el('div', { class: 'pc-unlock' }, unlockBtn,
+      el('p', { text: `${pv.fee_percent || '1.5'}% of a ${money(pv.trip_value_aud)} trip, incl. GST. Places, dates and bookings are in the full plan.` }),
+      pv.caveats ? el('p', { class: 'pc-cav', text: pv.caveats }) : null));
+    const h = S.history[S.history.length - 1];
+    chat.append(card); h.nodes.push(card); scroll();
+  }
+
   async function submit(btn, err) {
     btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
     const a = Object.assign({}, S.answers);
     if (!a.origin && S.p.origin) a.origin = S.p.origin;
     if (!a.trip_length && S.p.length) a.trip_length = S.p.length;
-    const body = new URLSearchParams({ 'form-name': 'trip-enquiry', subject: 'New trip enquiry: ' + (a.sentence || '').slice(0, 80) });
-    const fields = ['sentence', 'origin', 'destinations', 'season_check', 'when', 'date_flexibility', 'trip_length', 'adults', 'children', 'child_ages',
-      'adult_ages', 'occasion', 'experience', 'ease', 'weather', 'getting_around', 'stay_types',
-      'known_flights', 'flights_booked', 'been_before', 'access_needs', 'budget_firmness', 'daily_spend', 'priorities',
-      'points_programs', 'points_balances', 'status', 'cabin_longhaul', 'cash_budget', 'points_reserve', 'hotel_standard', 'hotel_style',
-      'hotel_location', 'pace', 'interests', 'must_dos', 'avoid', 'tradeoffs', 'open_to_ideas', 'name', 'email', 'phone', 'heard', 'waitlist'];
-    fields.forEach((f) => body.append(f, a[f] || ''));
-    body.append('brief', briefRows().map(([k, v]) => `${k}: ${v}`).join('\n'));
-    try {
-      const endpoint = '';
-      if ('') body.append('access_key', '');
-      const res = await fetch(endpoint || '/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-        body: body.toString(),
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    // 1. Instant preview (when the preview service is switched on).
+    let preview = null;
+    if (PREVIEW_ENDPOINT) {
       composer.textContent = '';
-      $('#intake-progress').style.width = '100%';
-      const first = a.name ? `, ${a.name}` : '';
-      bot(`You're in${first}!` + '\n\nWe\'ll send your free outcome — the shape of the trip, what it costs and what you save — to ' + a.email + ' within 2 business days.',
-        a.waitlist === 'Yes' ? 'You\'re also on the waitlist for the book-ready plan. Nothing to pay now.' : null);
-      composer.append(el('div', { class: 'actions' }, el('span'), el('button', { class: 'btn btn-ink', type: 'button', onclick: close }, 'Done')));
-    } catch (e) {
-      btn.disabled = false; btn.textContent = 'Try again';
-      err.textContent = 'Sorry, that didn\'t send. Please try again, or email us at hello@itinerist.com.';
+      const t = bot('Planning your trip…', 'Checking routes, weather, stays and costs. This takes about 20 seconds.');
+      const brief = {};
+      FIELDS.forEach((f) => { if (a[f] && !/^(name|email|phone|heard)$/.test(f)) brief[f] = a[f]; });
+      try { preview = await getPreview(brief); } catch (e) { preview = null; }
+      t.remove();
     }
+
+    // 2. Save the enquiry (with the preview and quoted fee, so you can follow up).
+    const pairs = { subject: 'New trip enquiry: ' + (a.sentence || '').slice(0, 80) };
+    FIELDS.forEach((f) => { pairs[f] = a[f] || ''; });
+    pairs.brief = briefRows().map(([k, v]) => `${k}: ${v}`).join('\n');
+    if (preview) {
+      pairs.quoted_fee = preview.fee_aud; pairs.trip_value = preview.trip_value_aud;
+      pairs.preview_summary = preview.headline + '\n' + preview.stops.map((x) => `${x.nights}n · ${x.label} (${x.area})`).join('\n');
+    }
+    let saved = true;
+    try { await postForm(pairs); } catch (e) { saved = false; }
+
+    if (!saved && !preview) {
+      if (!PREVIEW_ENDPOINT) { btn.disabled = false; btn.textContent = 'Try again'; }
+      else { composer.append(el('div', { class: 'actions' }, el('span'), btn)); btn.disabled = false; btn.textContent = 'Try again'; composer.append(err); }
+      err.textContent = 'Sorry, that didn\'t send. Please try again, or email us at hello@itinerist.com.';
+      return;
+    }
+    composer.textContent = '';
+    $('#intake-progress').style.width = '100%';
+    const first = a.name ? `, ${a.name}` : '';
+    if (preview) {
+      bot(`Here's your trip${first}.`, 'The places, dates and bookings are locked until you unlock the full plan.');
+      renderPreview(preview, a);
+      if (!saved) bot('We couldn\'t save your details just now. Please email us at hello@itinerist.com so we can follow up.');
+    } else {
+      bot(`You're in${first}!` + '\n\nYour trip preview (the shape of the trip, what it costs and what you save) will arrive at ' + a.email + ' within 2 business days.',
+        a.waitlist === 'Yes' ? 'You\'re also on the waitlist for the book-ready plan. Nothing to pay now.' : null);
+    }
+    composer.append(el('div', { class: 'actions' }, el('span'), el('button', { class: 'btn btn-ink', type: 'button', onclick: close }, 'Done')));
   }
 
   // ---------- Wire up the page ----------
